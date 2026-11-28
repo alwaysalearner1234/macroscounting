@@ -2,26 +2,28 @@
 
 from datetime import datetime, timedelta, timezone
 
+import bcrypt
 import jwt
-from passlib.context import CryptContext
 
 from app.core.config import settings
-
-password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 def hash_password(password: str) -> str:
     """Hash a password with bcrypt, rejecting values beyond bcrypt's byte limit."""
     if len(password.encode("utf-8")) > 72:
         raise ValueError("Password must be at most 72 UTF-8 bytes for bcrypt.")
-    return password_context.hash(password)
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("ascii")
 
 
 def verify_password(password: str, hashed_password: str) -> bool:
     """Compare a plaintext password to its salted bcrypt hash."""
     if len(password.encode("utf-8")) > 72:
         return False
-    return password_context.verify(password, hashed_password)
+    try:
+        return bcrypt.checkpw(password.encode("utf-8"), hashed_password.encode("ascii"))
+    except ValueError:
+        # Malformed stored hash: treat as a failed login rather than a server error.
+        return False
 
 
 def create_access_token(subject: str) -> str:

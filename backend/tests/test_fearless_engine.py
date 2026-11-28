@@ -54,8 +54,9 @@ def test_bans_may_target_locked_champions_but_picks_may_not() -> None:
     next_game.apply_action("FourthBan")
     next_game.apply_action("FifthBan")
     next_game.apply_action("SixthBan")
+    # picks[0] was banned in this game, so use a different locked champion for the pick check.
     with pytest.raises(DraftRuleError, match="locked"):
-        next_game.apply_action(picks[0])
+        next_game.apply_action(picks[1])
 
 
 def test_repeated_champion_and_early_result_are_rejected() -> None:

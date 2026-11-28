@@ -20,7 +20,7 @@ def create_series(
 ) -> Series:
     """Create a Bo3/Bo5 series with no initial champion lockouts."""
     if payload.team_blue.strip().casefold() == payload.team_red.strip().casefold():
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Teams must be different")
+        raise HTTPException(status_code=422, detail="Teams must be different")
     series = Series(
         user_id=user.id,
         team_blue=payload.team_blue.strip(),
@@ -72,15 +72,18 @@ def submit_action(
         select(DraftGame).where(DraftGame.series_id == series.id, DraftGame.game_number == game_number)
     )
     if game is None:
-        game = DraftGame(series_id=series.id, game_number=game_number)
+        game = DraftGame(
+            series_id=series.id,
+            game_number=game_number,
+            blue_bans=[],
+            red_bans=[],
+            blue_picks=[],
+            red_picks=[],
+        )
         db.add(game)
     target_field = f"{team}_{'bans' if action_type == 'ban' else 'picks'}"
-    if game.id is None:
-        game.blue_bans = []
-        game.red_bans = []
-        game.blue_picks = []
-        game.red_picks = []
-    getattr(game, target_field).append(payload.champion.strip())
+    # Assign a new list: in-place mutation of a plain JSON column is not change-tracked.
+    setattr(game, target_field, [*getattr(game, target_field), payload.champion.strip()])
     series.locked_champions = engine.locked_champions
     db.commit()
     return DraftActionResponse(
