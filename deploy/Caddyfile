@@ -1,11 +1,14 @@
-# TLS-terminating reverse proxy for production.
-# Caddy obtains and renews Let's Encrypt certificates for both hosts automatically,
-# redirects HTTP -> HTTPS, and serves HTTP/2 + HTTP/3. Domains come from .env.
+# TLS-terminating reverse proxy for production, serving one hostname:
+#   https://$DOMAIN/api/*  -> backend (the /api prefix is stripped before proxying)
+#   https://$DOMAIN/*      -> frontend
+# Same origin for UI and API, so the browser makes no cross-origin (CORS) requests.
+# Caddy obtains and renews the Let's Encrypt certificate automatically, redirects
+# HTTP -> HTTPS, and serves HTTP/2 + HTTP/3. Values come from .env.
 {
 	email {$ACME_EMAIL}
 }
 
-(security_headers) {
+{$DOMAIN} {
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
@@ -14,16 +17,13 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
 	}
-}
-
-{$WEB_DOMAIN} {
-	import security_headers
 	encode zstd gzip
-	reverse_proxy frontend:3000
-}
 
-{$API_DOMAIN} {
-	import security_headers
-	encode zstd gzip
-	reverse_proxy backend:8000
+	redir /api /api/ 308
+	handle_path /api/* {
+		reverse_proxy backend:8000
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
 }

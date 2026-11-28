@@ -14,18 +14,19 @@ docker build --target test --build-context sampledata=./data backend
 
 ## Production deploy (HTTPS)
 
-`docker-compose.prod.yml` runs the API and web app behind [Caddy](https://caddyserver.com/), which
-gets and renews Let's Encrypt certificates automatically, redirects HTTP to HTTPS, and adds HSTS and
+`docker-compose.prod.yml` runs the API and web app behind [Caddy](https://caddyserver.com/) on a single
+hostname: the UI at `https://$DOMAIN/` and the API at `https://$DOMAIN/api/` (OpenAPI docs at `/api/docs`).
+Caddy gets and renews the Let's Encrypt certificate automatically, redirects HTTP to HTTPS, and adds HSTS and
 security headers. Only ports 80/443 are published; the backend and frontend are reachable only through Caddy.
 
 1. **Server**: any Linux VM with Docker Engine + Compose plugin.
-2. **DNS**: create A (and AAAA if IPv6) records for your web and API domains that point at the server's IP.
-   Certificates can't be issued until these resolve.
+2. **DNS**: create an A (and AAAA if IPv6) record for your domain that points at the server's IP.
+   The certificate can't be issued until it resolves.
 3. **Harden SSH** before exposing the host (see below).
-4. **Configure**: `cp .env.production.example .env`, set `WEB_DOMAIN`, `API_DOMAIN`, `ACME_EMAIL`, and
+4. **Configure**: `cp .env.production.example .env`, set `DOMAIN`, `ACME_EMAIL`, and
    `JWT_SECRET=$(openssl rand -hex 32)`. The API refuses to start in production with a placeholder or short secret.
 5. **Run**: `docker compose -f docker-compose.prod.yml up -d --build`
-6. **Check**: `curl -I https://$API_DOMAIN/health` should return 200 with a `Strict-Transport-Security` header.
+6. **Check**: `curl -I https://$DOMAIN/api/health` should return 200 with a `Strict-Transport-Security` header.
 
 ### SSH hardening (on the server)
 

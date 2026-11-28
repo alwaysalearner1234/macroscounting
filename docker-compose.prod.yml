@@ -11,7 +11,11 @@ services:
       DATABASE_URL: ${DATABASE_URL:-sqlite:////data/c9_draft_scout.db}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (openssl rand -hex 32)}
       JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
-      CORS_ORIGINS: https://${WEB_DOMAIN:?Set WEB_DOMAIN in .env}
+      # UI and API share one origin; this only matters for non-browser or future cross-origin callers.
+      CORS_ORIGINS: https://${DOMAIN:?Set DOMAIN in .env}
+      # Caddy strips /api before proxying; uvicorn's --root-path (read from this env var)
+      # keeps /api/docs and the OpenAPI server URL correct.
+      UVICORN_ROOT_PATH: /api
     expose:
       - "8000"
     volumes:
@@ -27,7 +31,7 @@ services:
       context: ./frontend
       args:
         # Baked into the client bundle at build time, so it must be the public HTTPS URL.
-        NEXT_PUBLIC_API_URL: https://${API_DOMAIN:?Set API_DOMAIN in .env}
+        NEXT_PUBLIC_API_URL: https://${DOMAIN:?Set DOMAIN in .env}/api
     restart: unless-stopped
     expose:
       - "3000"
@@ -43,8 +47,7 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      WEB_DOMAIN: ${WEB_DOMAIN:?Set WEB_DOMAIN in .env}
-      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in .env}
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
