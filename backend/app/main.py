@@ -13,7 +13,8 @@ from app.db import models  # noqa: F401 - register ORM tables before create_all.
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Create local starter tables when the API starts."""
+    """Validate settings and create local starter tables when the API starts."""
+    settings.validate_for_runtime()
     Base.metadata.create_all(bind=engine)
     yield
 

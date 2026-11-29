@@ -1,13 +1,10 @@
 fastapi
 uvicorn[standard]
-sqlalchemy
-pydantic
+sqlalchemy>=2.0
+pydantic>=2
 email-validator
 pyjwt
-passlib[bcrypt]
+bcrypt>=4.1
 pandas
-seaborn
 numpy
 python-dotenv
-pytest
-httpx
